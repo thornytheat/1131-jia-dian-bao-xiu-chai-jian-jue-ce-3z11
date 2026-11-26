@@ -11,7 +11,7 @@
 | M3 返修样本 | 拆分可见、验证与不可使用的工单 | 运行证据第 3 段 | `src/warrantycost/repair_cohorts/contracts.py` `src/warrantycost/repair_cohorts/analysis.py` `src/warrantycost/repair_cohorts/service.py` | `tests/test_repair_cohorts.py` |
 | M4 成本拟合 | 按产品系列拟合成本和换件无效概率 | 运行证据第 4 段 | `src/warrantycost/claim_cost_model/contracts.py` `src/warrantycost/claim_cost_model/analysis.py` `src/warrantycost/claim_cost_model/service.py` | `tests/test_claim_cost_model.py` |
 | M5 配件授权 | 按拆检费、预期浪费和实际库存批准 | 运行证据第 5 段 | `src/warrantycost/parts_authorization/contracts.py` `src/warrantycost/parts_authorization/analysis.py` `src/warrantycost/parts_authorization/service.py` | `tests/test_parts_authorization.py` |
-| M6 维修结算 | 核对结算组成与不可重复消费的授权额度 | 运行证据第 6 段 | `src/warrantycost/service_balance/contracts.py` `src/warrantycost/service_balance/analysis.py` `src/warrantycost/service_balance/service.py` | `tests/test_service_balance.py` |
+| M6 维修结算 | 核对结算组成、不可重复消费的授权额度，并幂等发布本班可付金额 | 运行证据第 6 段 | `src/warrantycost/service_balance/contracts.py` `src/warrantycost/service_balance/analysis.py` `src/warrantycost/service_balance/valuation.py` `src/warrantycost/service_balance/publication.py` `src/warrantycost/service_balance/service.py` | `tests/test_service_balance.py` `tests/test_accrual_statements.py` |
 
 ## 陷阱登记
 

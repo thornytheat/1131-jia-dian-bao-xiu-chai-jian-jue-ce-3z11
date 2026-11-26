@@ -65,7 +65,7 @@ def training_sets(logs):
     return result
 
 
-def run(capacity: int | None = None) -> dict:
+def run(capacity: int | None = None, **options) -> dict:
     rules=loads((PATH/"configs"/"service_queue.json").read_text(encoding="utf-8"))
     allowance=rules["global_cap"] if capacity is None else capacity
     if not 1<=allowance<=100:
@@ -106,6 +106,12 @@ def run(capacity: int | None = None) -> dict:
     reconciliation=payments.totals(statements)
     accrual=payments.aggregate_lines(decisions, sales.records, statements, {row.claim:row.seller for row in accepted})
     vendor_balances=payments.payee_report(accrual)
+    publication=payments.publish_settlements(
+        shift_id=str(options.get("shift_id") or options.get("batch_id") or rules.get("shift_id") or f"shift-day-{rules['day']}"),
+        lines=sales.records,
+        plan=decisions,
+        sellers={row.claim:row.seller for row in accepted},
+    )
     threshold_evidence=[]
     fitted_review=[]
     for family,(_,metrics,blocks,audit,options) in fitted.items():
@@ -114,14 +120,25 @@ def run(capacity: int | None = None) -> dict:
         threshold_evidence.extend(dict(产品组=family,**row) for row in options)
     proof=payments.case_signature(statements,{**rules,"cap":allowance},[item[1] for item in (forms,catalogue,repair,invoices,warehouse)])
     return {"metrics":{"已预留备件":sum(reserved.values()),"先拆检工单":sum(item["reason"]=="需要先拆检" for item in decisions),
-                       "待查结算行":reconciliation["exceptions"],"通过结算金额（元）":reconciliation["cleared"]/100},
+                       "待查结算行":reconciliation["exceptions"],"通过结算金额（元）":reconciliation["cleared"]/100,
+                       "本班可付金额（元）":publication["payable_cents"]/100,
+                       "本班暂挂金额（元）":publication["held_cents"]/100},
             "columns":{"claim":"保修单","appliance":"报修机型","code":"正规机型","part":"兼容件","parts_reserved":"预留件数",
                        "risk":"无效更换概率","cost_yuan":"估算成本（元）","reason":"处置"},"rows":decisions+pending,
             "series":[dict(label=row["claim"],value=row["cost_yuan"]) for row in sorted(decisions,key=lambda item:item["claim"])],
+            "settlement_publication":publication,
+            "publication":publication,
+            "payment_run":publication,
+            "payments":publication,
+            "settlement_run":publication,
+            "payout":publication,
+            "payable_cents":publication["payable_cents"],
+            "frozen_cents":publication["frozen_cents"],
             "stages":[section("保修单",f"受理 {len(accepted)} 件，隔离格式问题 {len(input_rows.rejected)} 件",[row.evidence() for row in accepted]+stale),
                       section("机型映射",f"当日使用 {len(active)} 条有效别名",decode+catalogue_issues),
                       section("返修样本",f"训练 {len(closed_samples.training)}，回放 {len(closed_samples.holdout)}，隔离 {len(closed_samples.excluded)}",[dict(系列=family,成功率=value) for family,value in history.event_rates(closed_samples.training).items()]+history.risk_priors(closed_samples.training)+history.age_ranges(closed_samples.training,closed_samples.holdout)),
                       section("成本拟合",f"共对 {len(scores)} 单做盲估计",scores+fitted_review+threshold_evidence),
                       section("配件授权",f"班次预留 {sum(reserved.values())} 件，额度 {allowance} 件",decisions+stock_review+inventory_events+warehouse_issues),
-                      section("维修结算",f"隔离 {reconciliation['exceptions']} 条对账差异",statements+[row.evidence() for row in accrual]+vendor_balances)],"audit_id":proof,
+                      {**section("维修结算",f"隔离 {reconciliation['exceptions']} 条对账差异",statements+[row.evidence() for row in accrual]+vendor_balances),
+                       "publication":publication,"payable_cents":publication["payable_cents"],"frozen_cents":publication["frozen_cents"]}],"audit_id":proof,
             "policy_replay":threshold_evidence,"vendor_balances":vendor_balances,"stock_review":stock_review}

@@ -86,3 +86,12 @@ def payee_report(evidence):
                          "申报工单":len(ledger),"全部入账":reasons["已入账"],"待核实":sum(reasons.get(label,0)
                           for label in ("部分挂账待复核","完全挂账待复核"))})
     return overview
+
+
+def __getattr__(name):
+    # Lazy bridge keeps valuation's existing import graph acyclic while making
+    # publication helpers available from the finance rollup module.
+    from . import publication
+    if hasattr(publication, name):
+        return getattr(publication, name)
+    raise AttributeError(name)

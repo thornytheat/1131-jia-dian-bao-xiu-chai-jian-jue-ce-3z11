@@ -24,6 +24,7 @@ docker compose up --build -d
 - `GET /api/overview` 返回默认运行及其指纹。
 - `POST /api/scenario` 接收 `{"capacity": 3}`。入口接受 1–100 的整数，应用样例时使用该业务额度。
 - `GET /api/stages/service_balance` 查看该环节的独立证据，支持 `?capacity=3`。
+- `POST /api/settlements/publish` 发布本班结算；空对象使用样例，也可提交 `shift_id`、`lines`、`authorizations`、`sellers`。同一 `shift_id` 重跑返回一致的可付与冻结金额。
 
 ```sh
 docker compose exec -T app python -m warrantycost.delivery evaluate --capacity 3

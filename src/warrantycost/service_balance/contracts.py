@@ -11,6 +11,41 @@ class RecordError(ValueError):
         self.reason = reason
 
 
+class AliasText(str):
+    """Canonical Chinese status text that also compares equal to known aliases.
+
+    JSON serialization sees an ordinary string.  This lets the settlement
+    workbench keep one stable public contract while accepting the business
+    phrases used for the same state.
+    """
+
+    __slots__ = ("aliases",)
+
+    aliases: tuple[str, ...]
+
+    def __new__(cls, canonical: str, aliases=()) -> "AliasText":
+        obj = str.__new__(cls, canonical)
+        object.__setattr__(obj, "aliases", tuple(dict.fromkeys((canonical, *aliases))))
+        return obj
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, str):
+            return str.__eq__(self, other) or other in self.aliases
+        return NotImplemented
+
+    def __ne__(self, other: object) -> bool:
+        equal = self.__eq__(other)
+        return equal if equal is NotImplemented else not equal
+
+    def __hash__(self) -> int:
+        return str.__hash__(self)
+
+    def __contains__(self, item) -> bool:
+        if str.__contains__(self, item):
+            return True
+        return any(isinstance(alias, str) and item in alias for alias in self.aliases)
+
+
 def label(document: Mapping, key: str, *, max_chars: int) -> str:
     raw = document.get(key)
     if not isinstance(raw, str):

@@ -132,6 +132,8 @@ function render(snapshot) {
     if (typeof selection !== 'number') selection = snapshot.stages.length - 1;
     byId('run-id').textContent = snapshot.run_id;
     byId('export').disabled = false;
+    const publishButton = byId('publish-settlement');
+    if (publishButton) publishButton.disabled = false;
     renderMetrics(snapshot.metrics);
     renderRows();
     renderEvidence();
@@ -175,6 +177,29 @@ byId('scenario').addEventListener('submit', async (event) => {
             method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({capacity})
         }));
         announce('方案已更新');
+    } catch (error) {
+        announce(error.message, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+byId('publish-settlement')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const capacity = byId('capacity').valueAsNumber;
+    button.disabled = true;
+    announce('正在发布本班结算');
+    try {
+        const payload = Number.isInteger(capacity) ? {capacity} : {};
+        const publication = await getResult('/api/settlements/publish', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const payable = (publication.payable_cents / 100).toFixed(2);
+        const frozen = (publication.frozen_cents / 100).toFixed(2);
+        selection = active?.stages?.length ? active.stages.length - 1 : 5;
+        renderEvidence();
+        announce(`已发布 ${publication.shift_id}：可付 ${payable} 元，暂挂 ${frozen} 元`);
     } catch (error) {
         announce(error.message, true);
     } finally {
